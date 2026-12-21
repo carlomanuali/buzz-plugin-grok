@@ -18,11 +18,18 @@ for (const line of bridge.split(/(?<=\n)/)) {
 }
 const bridgeArgs = ['-c', LOADER, ...chunks];
 if (bridgeArgs.length > 16) throw new Error('The bridge needs more than 16 arguments');
+const reads = readFileSync(join(root, 'src/gbrain_bridge.py'), 'utf8');
+const readArgs = ['-I', '-S', '-c', LOADER.replace('composio_bridge', 'gbrain_bridge')];
+for (const chunk of reads.match(/[\s\S]{1,950}/g)) {
+  if (Buffer.byteLength(chunk) > MAX_ARG) throw new Error('Oversized GBrain argument');
+  readArgs.push(chunk);
+}
+if (readArgs.length > 16) throw new Error('Oversized GBrain bridge');
 const manifest = {
   id: 'carlomanuali.grok',
   name: 'Grok',
   apiVersion: 1,
-  description: 'Run Grok in Buzz through the local Grok CLI, with Buzz and optional Composio tools.',
+  description: 'Run Grok in Buzz through the local Grok CLI, with Buzz, optional Composio tools, and two local GBrain reads for the configured identity.',
   discovery: { category: 'agents', tags: ['Grok', 'xAI', 'ACP'] },
   host: {
     mcp: true,
@@ -30,6 +37,12 @@ const manifest = {
       id: 'composio-bridge',
       program: 'python3',
       args: bridgeArgs,
+      maxInputBytes: 65536,
+      maxOutputBytes: 1048576,
+    }, {
+      id: 'gbrain-read',
+      program: 'python3',
+      args: readArgs,
       maxInputBytes: 65536,
       maxOutputBytes: 1048576,
     }],
