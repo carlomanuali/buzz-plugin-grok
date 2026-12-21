@@ -187,10 +187,40 @@ When settings apply:
 
 Other platforms and versions should work but have not been checked.
 
+## Optional local GBrain reads
+
+To let one agent search and read pages, create `~/.config/buzz/gbrain-grok.json`
+on the computer running Buzz. The integration is off by default. Use your
+agent's 64-character lowercase hex public key, its exact secure relay URL,
+the port of your trusted local GBrain MCP server, and an absolute path
+to a separate file containing a read-only bearer token.
+
+~~~json
+{
+  "pubkey": "replace-with-agent-public-key",
+  "relay": "wss://example.org",
+  "port": 8000,
+  "token_file": "/absolute/path/to/read-only-token"
+}
+~~~
+
+Set both files to mode 0600 and keep them under your account, outside
+the agent workspace. Use regular files up to 8 KiB each. Start a new
+session after configuring. The plugin checks the identity at discovery
+and on every call. The Python helper sends requests only to
+http://127.0.0.1:PORT/mcp and refuses redirects. Keep the port under
+your control. The local server receives the token.
+
+The two tools are gbrain_search (query and optional limit) and
+gbrain_get_page (slug). Both accept an optional source_id. The server
+enforces access, so limit the token to sources safe for the agent's
+conversations. Results may reach the model and chat participants.
+Remove the configuration file to disable subsequent calls.
+
 ## Development
 
 ```sh
-npm run build   # embed src/composio_bridge.py into plugin/manifest.json
+npm run build   # embed both Python bridges into plugin/manifest.json
 npm run check   # syntax checks, unit tests, runtime tests against a stand-in grok
 npm run check:grok  # live: the installed grok honours the plugin's tool allowlist (two short turns)
 ```
