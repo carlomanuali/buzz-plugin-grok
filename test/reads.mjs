@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readerIdentity, mcpHandler, TurnText } from '../plugin/plugin.js';
+import { readerIdentity, mcpHandler, TurnText, remotePrompt } from '../plugin/plugin.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../plugin/manifest.json', import.meta.url)));
 const grok = manifest.id === 'carlomanuali.grok';
@@ -67,4 +67,9 @@ for (output of ['throw',null,'{}','malformed']) {
   const error = await call('gbrain_search');
   assert.ok(error.isError && !JSON.stringify(error).includes('private'));
 }
+// The session head names the reads only when they are on, inside buzz-context.
+const head = on => remotePrompt({name:'Agent'}, {where:'a channel'}, {instructions:'', allowWrites:false}, on);
+assert.ok(!head(false).includes('gbrain'));
+assert.ok(head(true).indexOf('gbrain_search') > 0 && head(true).indexOf('gbrain_search') < head(true).indexOf('</buzz-context>'));
+assert.ok(head(true).includes('gbrain_get_page'));
 console.log('GBrain adapter checks passed');
