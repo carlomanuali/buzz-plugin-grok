@@ -311,9 +311,10 @@ export class TurnText {
     if (!this.allowed()) return refuse();
     const once = options.find((option) => option?.kind === "allow_once");
     const tool = buzzToolOf(params);
-    if (tool && /^gbrain/i.test(tool) && !GB_READS.some(read => read.name === tool))
-      return refuse();
-    if (tool && once && (!this.advertised || this.advertised.has(tool)))
+    // A gbrain* name that is not one of the two reads falls through to the
+    // common refusal, so the turn's post names the refused tool.
+    const unlistedRead = tool && /^gbrain/i.test(tool) && !GB_READS.some(read => read.name === tool);
+    if (tool && once && !unlistedRead && (!this.advertised || this.advertised.has(tool)))
       return { outcome: "selected", optionId: once.optionId };
     this.refused = toolLabel(params);
     return refuse();

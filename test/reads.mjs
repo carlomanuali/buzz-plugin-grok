@@ -39,8 +39,19 @@ for (const [name,args] of [['gbrain_search',{query:'fixture',source_id:'example-
   assert.deepEqual(calls.pop(),['gbrain-read',{identity,name,arguments:args}]);
 }
 for (const name of ['gbrain_query','gbrain_put_page','gbrain_search_x','gbrain_get_page2','gbrain_Search','gbrain__search','GBrain_search']) {
+  turn.refused = undefined;
   assert.ok(!permitted(prefix+name));
+  // The turn's post names the refused tool (Grok's permission keeps it).
+  if (grok) assert.equal(turn.refused, prefix+name);
   assert.ok((await call(name)).isError);
+}
+if (grok) {
+  // With both options offered, an unlisted GBrain name picks reject and is named.
+  const both = new TurnText(()=>true, new Set(['gbrain_put_page']));
+  const answer = both.permission({toolCall:{rawInput:{variant:'UseTool',tool_name:'buzz__gbrain_put_page'}},
+    options:[{kind:'allow_once',optionId:'ok'},{kind:'reject_once',optionId:'no'}]});
+  assert.equal(answer.optionId, 'no');
+  assert.equal(both.refused, 'buzz__gbrain_put_page');
 }
 for (const name of ['other__search','gbrain-other__search','mcp_other_search','mcp_gbrain_search','mcp_gbrain2_search','run_command'])
   assert.ok(!permitted(name));
